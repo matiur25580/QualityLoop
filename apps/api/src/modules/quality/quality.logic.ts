@@ -2,7 +2,7 @@ export type CheckpointDefinition = {
   key: string; valueType: "number" | "text" | "boolean"; required: boolean;
   acceptance?: { min?: number; max?: number; expected?: unknown; allowedValues?: string[] };
 };
-export type InspectionInput = { checkpointKey: string; value: unknown; notes?: string };
+export type InspectionInput = { checkpointKey: string; value?: unknown; notes?: string };
 export type CheckpointEvaluation = { checkpointKey: string; outcome: "pass" | "fail" | "not_applicable"; reason: string };
 export function evaluateInspection(checkpoints: CheckpointDefinition[], inputs: InspectionInput[]): { outcome: "pass" | "fail"; results: CheckpointEvaluation[] } {
   const inputMap = new Map(inputs.map(input => [input.checkpointKey, input]));

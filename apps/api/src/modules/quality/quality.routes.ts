@@ -1,18 +1,19 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { authenticate, requireOrganization, requirePermission } from "../auth/auth.middleware.js";
 import { AuditEvent } from "../audit/audit-event.model.js";
+import { Membership } from "../organizations/membership.model.js";
 import { Facility, Supplier, Product, InspectionPlan, Inspection, NonConformance, Capa } from "./quality.models.js";
 import { evaluateInspection, canTransitionCapa, canTransitionNonConformance, type CheckpointDefinition } from "./quality.logic.js";
 
 export const qualityRouter = Router();
 qualityRouter.use(authenticate);
 qualityRouter.use("/:organizationId", requireOrganization);
-const orgId = (req: Parameters<typeof requirePermission>[0] extends never ? never : any) => req.organizationMembership!.organizationId;
-const pageParams = (req: any) => ({ limit: Math.min(Math.max(Number(req.query.limit) || 25, 1), 100), skip: (Math.max(Number(req.query.page) || 1, 1) - 1) * Math.min(Math.max(Number(req.query.limit) || 25, 1), 100) });
-async function audit(req: any, action: string, targetType: string, targetId: string, metadata: Record<string, unknown> = {}) {
+const orgId = (req: Request) => req.organizationMembership!.organizationId;
+const pageParams = (req: Request) => ({ limit: Math.min(Math.max(Number(req.query.limit) || 25, 1), 100), skip: (Math.max(Number(req.query.page) || 1, 1) - 1) * Math.min(Math.max(Number(req.query.limit) || 25, 1), 100) });
+async function audit(req: Request, action: string, targetType: string, targetId: string, metadata: Record<string, unknown> = {}) {
   await AuditEvent.create({ organizationId: orgId(req), actorUserId: req.auth!.userId, action, targetType, targetId, metadata, ipAddress: req.ip });
 }
 function generatedCode(prefix: string): string { return prefix + "-" + Date.now().toString(36).toUpperCase() + "-" + randomBytes(3).toString("hex").toUpperCase(); }
@@ -120,7 +121,7 @@ qualityRouter.post("/:organizationId/inspections/:inspectionId/submit", requireP
     if (inputKeys.some(key => !keys.includes(key)) || new Set(inputKeys).size !== inputKeys.length) { res.status(400).json({ error: { code: "INVALID_CHECKPOINT_RESULTS", message: "Results must contain unique keys defined by the inspection plan." } }); return; }
     const evaluation = evaluateInspection(checkpoints, parsed.data.results);
     const resultMap = new Map(parsed.data.results.map(result => [result.checkpointKey, result]));
-    item.results = evaluation.results.map(result => ({ checkpointKey: result.checkpointKey, value: resultMap.get(result.checkpointKey)?.value, notes: resultMap.get(result.checkpointKey)?.notes, outcome: result.outcome }));
+    item.set("results", evaluation.results.map(result => ({ checkpointKey: result.checkpointKey, value: resultMap.get(result.checkpointKey)?.value, notes: resultMap.get(result.checkpointKey)?.notes, outcome: result.outcome })));
     item.outcome = evaluation.outcome; item.status = "submitted"; item.submittedAt = new Date(); await item.save();
     let nonConformance: unknown = null;
     if (evaluation.outcome === "fail") {
@@ -145,7 +146,7 @@ qualityRouter.post("/:organizationId/non-conformances", requirePermission("nonco
     const org = orgId(req);
     if (parsed.data.productId && !await Product.exists({ _id: parsed.data.productId, organizationId: org })) { res.status(404).json({ error: { code: "PRODUCT_NOT_FOUND" } }); return; }
     if (parsed.data.supplierId && !await Supplier.exists({ _id: parsed.data.supplierId, organizationId: org })) { res.status(404).json({ error: { code: "SUPPLIER_NOT_FOUND" } }); return; }
-    if (parsed.data.assignedTo && !await mongoose.model("Membership").exists({ organizationId: org, userId: parsed.data.assignedTo, status: "active" })) { res.status(400).json({ error: { code: "ASSIGNEE_NOT_IN_ORGANIZATION" } }); return; }
+    if (parsed.data.assignedTo && !await Membership.exists({ organizationId: org, userId: parsed.data.assignedTo, status: "active" })) { res.status(400).json({ error: { code: "ASSIGNEE_NOT_IN_ORGANIZATION" } }); return; }
     const item = await NonConformance.create({ ...parsed.data, organizationId: org, code: generatedCode("NC"), createdBy: req.auth!.userId });
     await audit(req, "quality.nonconformance.created", "non_conformance", item.id, { code: item.code, severity: item.severity });
     res.status(201).json({ item });
@@ -158,6 +159,7 @@ qualityRouter.patch("/:organizationId/non-conformances/:nonConformanceId/status"
     const item = await NonConformance.findOne({ _id: req.params.nonConformanceId, organizationId: orgId(req) });
     if (!item) { res.status(404).json({ error: { code: "NONCONFORMANCE_NOT_FOUND" } }); return; }
     if (!canTransitionNonConformance(item.status, parsed.data.status)) { res.status(409).json({ error: { code: "INVALID_STATUS_TRANSITION", message: "Non-conformance status transitions must follow the defined quality workflow." } }); return; }
+    if (parsed.data.status === "verification" && !await Capa.exists({ organizationId: orgId(req), nonConformanceId: item._id, status: "closed" })) { res.status(409).json({ error: { code: "CAPA_NOT_EFFECTIVE", message: "A non-conformance can enter verification only after its linked CAPA is closed." } }); return; }
     const previousStatus = item.status; item.status = parsed.data.status; if (item.status === "closed") item.closedAt = new Date(); await item.save();
     await audit(req, "quality.nonconformance.status_changed", "non_conformance", item.id, { previousStatus, status: item.status });
     res.json({ item });
@@ -184,6 +186,23 @@ qualityRouter.post("/:organizationId/capas", requirePermission("capas:manage"), 
     res.status(201).json({ item });
   } catch (error) { next(error); }
 });
+qualityRouter.patch("/:organizationId/capas/:capaId/actions/:actionId", requirePermission("capas:manage"), async (req, res, next) => {
+  try {
+    const parsed = z.object({ status: z.enum(["in_progress", "completed"]) }).safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: { code: "VALIDATION_ERROR", issues: parsed.error.issues } }); return; }
+    const item = await Capa.findOne({ _id: req.params.capaId, organizationId: orgId(req) });
+    if (!item) { res.status(404).json({ error: { code: "CAPA_NOT_FOUND" } }); return; }
+    const action = [...item.correctiveActions, ...item.preventiveActions].find(entry => String(entry._id) === req.params.actionId);
+    if (!action) { res.status(404).json({ error: { code: "CAPA_ACTION_NOT_FOUND" } }); return; }
+    const privileged = ["owner", "admin", "quality_manager"].includes(req.organizationMembership!.role);
+    if (action.ownerId && String(action.ownerId) !== String(req.auth!.userId) && !privileged) { res.status(403).json({ error: { code: "ACTION_OWNER_REQUIRED", message: "Only the assigned action owner or a quality manager can update this action." } }); return; }
+    const allowed = (action.status === "open" && parsed.data.status === "in_progress") || (action.status === "in_progress" && parsed.data.status === "completed");
+    if (!allowed) { res.status(409).json({ error: { code: "INVALID_ACTION_TRANSITION", message: "CAPA actions must move from open to in progress to completed." } }); return; }
+    const previousStatus = action.status; action.status = parsed.data.status; await item.save();
+    await audit(req, "quality.capa.action_status_changed", "capa_action", String(action._id), { capaId: item.id, previousStatus, status: action.status });
+    res.json({ item });
+  } catch (error) { next(error); }
+});
 qualityRouter.patch("/:organizationId/capas/:capaId/status", requirePermission("capas:manage"), async (req, res, next) => {
   try {
     const parsed = z.object({ status: z.enum(["open", "in_progress", "effectiveness_review", "closed"]), effectivenessResult: z.enum(["effective", "ineffective"]).optional() }).safeParse(req.body);
@@ -193,6 +212,7 @@ qualityRouter.patch("/:organizationId/capas/:capaId/status", requirePermission("
     if (!canTransitionCapa(item.status, parsed.data.status)) { res.status(409).json({ error: { code: "INVALID_STATUS_TRANSITION", message: "CAPA status transitions must follow the defined effectiveness workflow." } }); return; }
     if (item.status === "effectiveness_review" && parsed.data.status === "closed" && parsed.data.effectivenessResult !== "effective") { res.status(400).json({ error: { code: "EFFECTIVENESS_APPROVAL_REQUIRED", message: "A CAPA can close only after an effective result is recorded." } }); return; }
     if (item.status === "effectiveness_review" && parsed.data.status === "in_progress" && parsed.data.effectivenessResult !== "ineffective") { res.status(400).json({ error: { code: "INEFFECTIVE_RESULT_REQUIRED", message: "Returning a CAPA to work requires an ineffective result." } }); return; }
+    if (parsed.data.status === "effectiveness_review" && [...item.correctiveActions, ...item.preventiveActions].some(action => action.status !== "completed")) { res.status(409).json({ error: { code: "CAPA_ACTIONS_INCOMPLETE", message: "All corrective and preventive actions must be completed before effectiveness review." } }); return; }
     const previousStatus = item.status; item.status = parsed.data.status; if (parsed.data.effectivenessResult) item.effectivenessResult = parsed.data.effectivenessResult; if (item.status === "closed") item.closedAt = new Date(); await item.save();
     if (item.status === "closed") await NonConformance.updateOne({ _id: item.nonConformanceId, organizationId: orgId(req), status: "capa" }, { $set: { status: "verification" } });
     await audit(req, "quality.capa.status_changed", "capa", item.id, { previousStatus, status: item.status, effectivenessResult: item.effectivenessResult });
