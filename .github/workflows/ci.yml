@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/qualityloop
+      JWT_ACCESS_SECRET: ci-only-test-secret-change-me-32-characters
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

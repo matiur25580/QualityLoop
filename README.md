@@ -2,47 +2,61 @@
 
 QualityLoop is a manufacturing quality management platform connecting inspections, non-conformances, supplier assessments, and corrective and preventive actions (CAPA) across production sites.
 
-## Product capabilities
-- Configurable inspection plans and quality checkpoints
-- Product, batch, and supplier traceability
-- Non-conformance and defect management
-- Root-cause analysis and CAPA workflows
-- Supplier quality assessments and scorecards
-- Quality metrics, trends, and audit evidence
-
 ## Technology
 - React, TypeScript, Vite
 - Node.js, Express, TypeScript
 - MongoDB, Mongoose
-- Zod environment validation, Helmet, CORS, rate limiting, Pino logging
-- Vitest and Supertest
-- Docker Compose and GitHub Actions
+- Zod 4 environment and request validation
+- Bcrypt password hashing, JWT access tokens, rotating opaque refresh sessions
+- Helmet, CORS, rate limiting, Pino structured logging
+- Vitest, Supertest, Docker Compose, GitHub Actions
 
 ## Prerequisites
 - Node.js 22+
 - npm 10+
-- Docker Desktop (optional, for MongoDB and containerized development)
+- Docker Desktop (optional)
 
 ## Local development
-1. Copy .env.example to .env and review the values.
+1. Copy .env.example to .env and set a unique JWT_ACCESS_SECRET with at least 32 characters.
 2. Start MongoDB locally, or run docker compose up -d mongo.
 3. Install dependencies with npm install.
 4. Start the API and web application with npm run dev.
 
-The web app is available at http://localhost:5174; the API is available at http://localhost:4100.
+The web application is available at http://localhost:5174; the API is available at http://localhost:4100.
 
 ## Quality commands
 - npm run typecheck
 - npm test
+- npm audit --omit=dev --audit-level=high
 - npm run build
 - npm run lint
 - npm run format:check
 
-## API health
-- GET /api/health/live checks process liveness.
-- GET /api/health reports API and MongoDB readiness.
+## Identity and organization security
+- Registration creates a user, an organization, and an owner membership.
+- Access tokens are short-lived. Refresh tokens are opaque, stored only as SHA-256 hashes, and rotated on use.
+- Refresh tokens are delivered through an HttpOnly cookie. The browser UI does not store refresh tokens in local storage.
+- Every organization-scoped route resolves membership from the authenticated user and organization path. The path identifier is not trusted without a matching active membership.
+- Roles: owner, admin, quality_manager, quality_engineer, inspector, production_supervisor.
+- Quality records are scoped by organization ID, with organization-scoped unique indexes for business identifiers.
+- Audit events are append-only.
 
-## Milestone 1 scope
-This milestone establishes the TypeScript monorepo, React web shell, Express API, MongoDB connection lifecycle, validated environment configuration, baseline security middleware, structured logging, health endpoints, automated API tests, Dockerfiles, Compose services, and CI workflow.
+## Quality workflow
+1. Create facilities, suppliers, and products in the organization catalog.
+2. Create an inspection plan with typed checkpoints and deterministic acceptance criteria.
+3. Activate the plan. Activating a new version retires the previous active version for the same plan code.
+4. Create an inspection against active organization-scoped references. The inspection stores a snapshot of the plan version and checkpoints.
+5. Submit checkpoint values. The API evaluates the values against the stored snapshot; failed checks automatically create a non-conformance.
+6. Move non-conformances through open, containment, investigation, CAPA, verification, and closed states.
+7. Create a CAPA from a non-conformance in investigation. Complete corrective/preventive actions, enter effectiveness review, and close only with an effective result.
 
-Domain authentication, tenant isolation, quality data models, and inspection/CAPA workflows are reserved for subsequent milestones.
+See [API documentation](docs/API.md) for routes and request examples.
+
+## Milestone delivery
+- Milestone 1: TypeScript monorepo, React shell, Express API, MongoDB connection, security baseline, tests, Docker, and CI.
+- Milestone 2: identity, organization isolation, RBAC, quality catalogs, versioned inspection plans, inspection evaluation, non-conformance lifecycle, CAPA workflow, and initial workspace UI.
+
+## Security boundaries
+- Production deployments must inject JWT_ACCESS_SECRET from a secret manager.
+- Member additions currently require an existing QualityLoop user account; outbound email invitations are not implemented.
+- File storage, electronic signatures, supplier portals, external ERP/MES integrations, and production analytics are not claimed as implemented.
