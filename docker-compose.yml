@@ -1,0 +1,66 @@
+{
+  "services": {
+    "mongo": {
+      "image": "mongo:8",
+      "restart": "unless-stopped",
+      "environment": {
+        "MONGO_INITDB_DATABASE": "qualityloop"
+      },
+      "ports": [
+        "27018:27017"
+      ],
+      "volumes": [
+        "qualityloop-mongo:/data/db"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "--eval",
+          "db.adminCommand('ping').ok"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 5
+      }
+    },
+    "api": {
+      "build": {
+        "context": ".",
+        "dockerfile": "apps/api/Dockerfile"
+      },
+      "env_file": [
+        ".env"
+      ],
+      "environment": {
+        "API_PORT": "4100",
+        "WEB_ORIGIN": "http://localhost:5174",
+        "MONGODB_URI": "mongodb://mongo:27017/qualityloop"
+      },
+      "ports": [
+        "4100:4100"
+      ],
+      "depends_on": {
+        "mongo": {
+          "condition": "service_healthy"
+        }
+      }
+    },
+    "web": {
+      "build": {
+        "context": ".",
+        "dockerfile": "apps/web/Dockerfile"
+      },
+      "ports": [
+        "5174:80"
+      ],
+      "depends_on": [
+        "api"
+      ]
+    }
+  },
+  "volumes": {
+    "qualityloop-mongo": {}
+  }
+}

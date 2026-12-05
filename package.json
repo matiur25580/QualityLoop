@@ -1,0 +1,28 @@
+{
+  "name": "qualityloop",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace @qualityloop/api",
+    "dev:web": "npm run dev --workspace @qualityloop/web",
+    "build": "npm run build --workspace @qualityloop/api && npm run build --workspace @qualityloop/web",
+    "typecheck": "npm run typecheck --workspace @qualityloop/api && npm run typecheck --workspace @qualityloop/web",
+    "test": "npm run test --workspace @qualityloop/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  }
+}
