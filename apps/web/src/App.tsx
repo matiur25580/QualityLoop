@@ -1,4 +1,4 @@
-import { Activity, ClipboardCheck, SearchCheck, ShieldCheck, Factory, FileCheck2 } from "lucide-react";
+import { ClipboardCheck, SearchCheck, ShieldCheck, Factory, FileCheck2 } from "lucide-react";
 const modules = [
   { title: "Inspection planning", detail: "Standardize incoming, in-process, and final quality checks.", icon: ClipboardCheck },
   { title: "Non-conformance control", detail: "Capture defects, contain affected lots, and preserve traceability.", icon: SearchCheck },
