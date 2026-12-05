@@ -57,7 +57,7 @@ The API evaluates required checkpoints and acceptance criteria. A failed inspect
 
 Non-conformance transitions:
 `open -> containment -> investigation -> capa -> verification -> closed`
-A non-conformance may return from verification to CAPA if further corrective work is required. Verification requires its linked CAPA to be closed.
+Verification requires its linked CAPA to be closed. Closed non-conformances cannot be reopened through this milestone API.
 
 CAPA transitions:
 `open -> in_progress -> effectiveness_review -> closed`

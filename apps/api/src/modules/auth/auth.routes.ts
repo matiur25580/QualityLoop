@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import mongoose from "mongoose";
 import { User } from "../users/user.model.js";
@@ -13,13 +14,16 @@ import { env } from "../../config/env.js";
 export const authRouter = Router();
 const registerSchema = z.object({ fullName: z.string().trim().min(2).max(120), email: z.string().trim().email().max(254), password: z.string().min(12).max(128), organizationName: z.string().trim().min(2).max(140) });
 const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(128) });
-const cookieName = "sitesure_refresh";
+const cookieName = "qualityloop_refresh";
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "LOGIN_RATE_LIMITED", message: "Too many sign-in attempts. Try again later." } } });
+const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "REGISTRATION_RATE_LIMITED", message: "Too many registration attempts. Try again later." } } });
+const refreshLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
 const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict" as const, path: "/api/auth", maxAge: 30 * 24 * 60 * 60 * 1000 };
 function setRefreshCookie(res: Response, token: string): void { res.cookie(cookieName, token, cookieOptions); }
 function clearRefreshCookie(res: Response): void { res.clearCookie(cookieName, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth" }); }
 function clientMetadata(req: Request) { return { ipAddress: req.ip, userAgent: req.get("user-agent")?.slice(0, 500) }; }
 
-authRouter.post("/register", async (req, res, next) => {
+authRouter.post("/register", registerLimiter, async (req, res, next) => {
   let userId: mongoose.Types.ObjectId | undefined;
   let organizationId: mongoose.Types.ObjectId | undefined;
   try {
@@ -45,7 +49,7 @@ authRouter.post("/register", async (req, res, next) => {
   }
 });
 
-authRouter.post("/login", async (req, res, next) => {
+authRouter.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: { code: "VALIDATION_ERROR", details: parsed.error.flatten() } }); return; }
@@ -64,7 +68,7 @@ authRouter.post("/login", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-authRouter.post("/refresh", async (req, res, next) => {
+authRouter.post("/refresh", refreshLimiter, async (req, res, next) => {
   try {
     const token = req.cookies?.[cookieName];
     if (typeof token !== "string" || token.length < 40) { clearRefreshCookie(res); res.status(401).json({ error: { code: "REFRESH_TOKEN_REQUIRED", message: "A refresh session is required." } }); return; }

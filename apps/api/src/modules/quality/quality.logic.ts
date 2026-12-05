@@ -27,7 +27,7 @@ export function evaluateInspection(checkpoints: CheckpointDefinition[], inputs: 
   return { outcome: results.every(result => result.outcome !== "fail") ? "pass" : "fail", results };
 }
 const nonConformanceTransitions: Record<string, readonly string[]> = {
-  open: ["containment"], containment: ["investigation"], investigation: ["capa"], capa: ["verification"], verification: ["closed", "capa"], closed: [],
+  open: ["containment"], containment: ["investigation"], investigation: ["capa"], capa: ["verification"], verification: ["closed"], closed: [],
 };
 export function canTransitionNonConformance(from: string, to: string): boolean { return nonConformanceTransitions[from]?.includes(to) ?? false; }
 const capaTransitions: Record<string, readonly string[]> = { open: ["in_progress"], in_progress: ["effectiveness_review"], effectiveness_review: ["closed", "in_progress"], closed: [] };
