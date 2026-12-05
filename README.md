@@ -2,12 +2,7 @@
 
 QualityLoop is a manufacturing quality management platform connecting inspections, non-conformances, supplier assessments, and corrective and preventive actions (CAPA) across production sites.
 
-## Product direction
-
-The platform is designed for manufacturers and quality teams that need consistent quality processes, traceability, and audit-ready evidence across facilities and suppliers.
-
-## Planned capabilities
-
+## Product capabilities
 - Configurable inspection plans and quality checkpoints
 - Product, batch, and supplier traceability
 - Non-conformance and defect management
@@ -15,15 +10,39 @@ The platform is designed for manufacturers and quality teams that need consisten
 - Supplier quality assessments and scorecards
 - Quality metrics, trends, and audit evidence
 
-## Architecture
+## Technology
+- React, TypeScript, Vite
+- Node.js, Express, TypeScript
+- MongoDB, Mongoose
+- Zod environment validation, Helmet, CORS, rate limiting, Pino logging
+- Vitest and Supertest
+- Docker Compose and GitHub Actions
 
-QualityLoop will use a TypeScript monorepo with React, Node.js, Express, MongoDB, automated tests, and containerized local development.
+## Prerequisites
+- Node.js 22+
+- npm 10+
+- Docker Desktop (optional, for MongoDB and containerized development)
 
-## Security principles
+## Local development
+1. Copy .env.example to .env and review the values.
+2. Start MongoDB locally, or run docker compose up -d mongo.
+3. Install dependencies with npm install.
+4. Start the API and web application with npm run dev.
 
-- Enforce organization and site boundaries on the server.
-- Validate untrusted input at API boundaries.
-- Keep credentials in environment variables and secret managers.
-- Preserve traceability for quality decisions and corrective actions.
+The web app is available at http://localhost:5174; the API is available at http://localhost:4100.
 
-Implementation details and setup instructions will be added as milestones are delivered.
+## Quality commands
+- npm run typecheck
+- npm test
+- npm run build
+- npm run lint
+- npm run format:check
+
+## API health
+- GET /api/health/live checks process liveness.
+- GET /api/health reports API and MongoDB readiness.
+
+## Milestone 1 scope
+This milestone establishes the TypeScript monorepo, React web shell, Express API, MongoDB connection lifecycle, validated environment configuration, baseline security middleware, structured logging, health endpoints, automated API tests, Dockerfiles, Compose services, and CI workflow.
+
+Domain authentication, tenant isolation, quality data models, and inspection/CAPA workflows are reserved for subsequent milestones.
