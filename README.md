@@ -60,3 +60,8 @@ See [API documentation](docs/API.md) for routes and request examples.
 - Production deployments must inject JWT_ACCESS_SECRET from a secret manager.
 - Member additions currently require an existing QualityLoop user account; outbound email invitations are not implemented.
 - File storage, electronic signatures, supplier portals, external ERP/MES integrations, and production analytics are not claimed as implemented.
+
+- Milestone 3: Supplier quality scorecards with deterministic, versioned scoring snapshots based on submitted inspections and severity-weighted non-conformances.
+
+### Supplier scorecard methodology
+Scorecard version `supplier-quality-v1` combines first-pass inspection rate (70%) and normalized non-conformance burden (30%). Critical findings carry weight 5, major 3 and minor 1. A period with no submitted supplier inspections is not scored. Delivery, cost and external certification data are excluded because no connected source currently provides them. Scorecards are immutable period snapshots with audit events.
