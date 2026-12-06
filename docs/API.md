@@ -74,3 +74,14 @@ Authorization is enforced by the API. Frontend visibility is not a security boun
 
 ## Error responses
 Errors use a stable shape: { error: { code, message, issues? } }. Duplicate organization-scoped identifiers return 409; validation and cast failures return 400; unauthenticated requests return 401; unauthorized role actions return 403; cross-tenant resources are returned as not found.
+
+
+## Supplier quality scorecards — Milestone 3
+
+- GET /organizations/:organizationId/supplier-scorecards?page=1&limit=25&supplierId=:id&rating=good
+- POST /organizations/:organizationId/supplier-scorecards — { supplierId, periodStart, periodEnd } using ISO-8601 timestamps.
+- GET /organizations/:organizationId/supplier-scorecards/:scorecardId
+
+Scorecard generation is restricted to members with `suppliers:manage`; reads require `suppliers:read`. The supplier and all source quality records are organization-scoped. One immutable snapshot is allowed for each supplier and exact reporting period. Periods may not exceed 366 days and require at least one submitted inspection.
+
+Methodology `supplier-quality-v1`: 70% weighted first-pass inspection rate + 30% normalized non-conformance burden. Non-conformance weights are critical=5, major=3, minor=1; burden is normalized against three weighted points per submitted inspection. Ratings: excellent ≥90, good ≥75, watch ≥55, critical <55. Scorecard snapshots store the inputs, score, rating and methodology version and emit an audit event. Delivery, cost and external certification performance are not scored because those data are not integrated.
