@@ -89,18 +89,18 @@ supplierCorrectiveActionRouter.patch("/:organizationId/supplier-corrective-actio
       if (!parsed.data.decision || (nextStatus === "accepted" && parsed.data.decision !== "accepted") || (nextStatus === "issued" && parsed.data.decision !== "rejected")) { res.status(400).json({ error: { code: "REVIEW_DECISION_REQUIRED", message: "Provide an accepted or rejected review decision." } }); return; }
       item.review = { decision: parsed.data.decision, notes: parsed.data.notes, reviewedBy: req.auth!.userId, reviewedAt: new Date() };
     }
+    let actualStatus: SupplierCorrectiveActionStatus = nextStatus;
     if (nextStatus === "verified") {
       if (!parsed.data.verificationResult || !parsed.data.notes?.trim()) { res.status(400).json({ error: { code: "VERIFICATION_REQUIRED", message: "A verification result and notes are required." } }); return; }
       item.verification = { result: parsed.data.verificationResult, notes: parsed.data.notes, verifiedBy: req.auth!.userId, verifiedAt: new Date() };
-      if (parsed.data.verificationResult === "ineffective") { item.status = "accepted"; await item.save(); res.status(200).json({ item }); return; }
+      if (parsed.data.verificationResult === "ineffective") actualStatus = "accepted";
     }
     if (nextStatus === "closed" && item.verification?.result !== "effective") { res.status(409).json({ error: { code: "EFFECTIVE_VERIFICATION_REQUIRED", message: "Only an effectively verified action can be closed." } }); return; }
     if (nextStatus === "issued") item.issuedAt = new Date();
-    item.status = nextStatus;
-    if (nextStatus === "closed") item.closedAt = new Date();
+    item.status = actualStatus;
+    if (actualStatus === "closed") item.closedAt = new Date();
     await item.save();
     await AuditEvent.create({ organizationId, actorUserId: req.auth!.userId, action: "quality.supplier_corrective_action.status_changed", targetType: "supplier_corrective_action", targetId: item.id, metadata: { status: item.status, reviewDecision: item.review?.decision, verificationResult: item.verification?.result }, ipAddress: req.ip });
     res.json({ item });
   } catch (error) { next(error); }
-  }
 });
