@@ -10,7 +10,6 @@ type Action = {
   verification?: { result?: string; notes?: string };
 };
 type Props = { organizationId: string; token: string; role: string };
-const statuses = ["draft","issued","response_received","under_review","accepted","verified","closed"];
 export default function SupplierCorrectiveActionsPanel({ organizationId, token, role }: Props) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [items, setItems] = useState<Action[]>([]);
