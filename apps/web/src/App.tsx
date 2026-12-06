@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ClipboardCheck, SearchCheck, ShieldCheck, Factory, FileCheck2, LogOut, Building2, Boxes, Truck, ClipboardList, AlertTriangle, Gauge, Plus, RefreshCw, Award } from "lucide-react";
+import { ClipboardCheck, SearchCheck, ShieldCheck, Factory, FileCheck2, LogOut, Building2, Boxes, Truck, ClipboardList, AlertTriangle, Gauge, Plus, RefreshCw, Award, ClipboardPenLine } from "lucide-react";
 import SupplierScorecardsPanel from "./modules/SupplierScorecardsPanel.js";
+import SupplierCorrectiveActionsPanel from "./modules/SupplierCorrectiveActionsPanel.js";
 type Organization = { id: string; name: string; slug: string; role: string };
 type User = { id: string; fullName: string; email: string };
-type Tab = "overview" | "facilities" | "suppliers" | "products" | "plans" | "inspections" | "nonconformances" | "capas" | "supplierScorecards";
+type Tab = "overview" | "facilities" | "suppliers" | "products" | "plans" | "inspections" | "nonconformances" | "capas" | "supplierScorecards" | "supplierCorrectiveActions";
 type Row = Record<string, unknown>;
 type AuthResponse = { accessToken: string; user: User; organizations: Organization[]; error?: { message?: string; code?: string } };
 const tabs: { id: Tab; label: string; icon: typeof Gauge; endpoint?: string }[] = [
-  { id: "overview", label: "Overview", icon: Gauge }, { id: "supplierScorecards", label: "Supplier scorecards", icon: Award, endpoint: "supplier-scorecards" }, { id: "facilities", label: "Facilities", icon: Building2, endpoint: "facilities" },
+  { id: "overview", label: "Overview", icon: Gauge }, { id: "supplierScorecards", label: "Supplier scorecards", icon: Award, endpoint: "supplier-scorecards" }, { id: "supplierCorrectiveActions", label: "Supplier corrective actions", icon: ClipboardPenLine, endpoint: "supplier-corrective-actions" }, { id: "facilities", label: "Facilities", icon: Building2, endpoint: "facilities" },
   { id: "suppliers", label: "Suppliers", icon: Truck, endpoint: "suppliers" }, { id: "products", label: "Products", icon: Boxes, endpoint: "products" },
   { id: "plans", label: "Inspection plans", icon: ClipboardList, endpoint: "inspection-plans" }, { id: "inspections", label: "Inspections", icon: ClipboardCheck, endpoint: "inspections" },
   { id: "nonconformances", label: "Non-conformances", icon: AlertTriangle, endpoint: "non-conformances" }, { id: "capas", label: "CAPA", icon: ShieldCheck, endpoint: "capas" },
@@ -56,7 +57,7 @@ export default function App() {
   }, [token, activeOrg, tab, request]);
   const loadOverview = useCallback(async () => {
     if (!token || !activeOrg) return;
-    const endpoints = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards"];
+    const endpoints = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards", "supplier-corrective-actions"];
     const entries = await Promise.all(endpoints.map(async endpoint => {
       const response = await request(`/api/organizations/${activeOrg.id}/${endpoint}?limit=1`);
       if (!response.ok) return [endpoint, 0] as const;
@@ -121,8 +122,8 @@ export default function App() {
   const active = tabs.find(item => item.id === tab)!;
   const canManage = ["owner", "admin", "quality_manager"].includes(activeOrg?.role ?? "");
   const canCreate = canManage || (tab === "inspections" && ["quality_engineer", "inspector"].includes(activeOrg?.role ?? "")) || (tab === "nonconformances" && ["quality_engineer", "inspector", "production_supervisor"].includes(activeOrg?.role ?? ""));
-  const countKeys = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards"];
-  const overviewLabels: Record<string, string> = { facilities: "Facilities", suppliers: "Suppliers", products: "Products", "inspection-plans": "Inspection plans", inspections: "Inspections", "non-conformances": "Non-conformances", capas: "CAPA records", "supplier-scorecards": "Supplier scorecards" };
+  const countKeys = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards", "supplier-corrective-actions"];
+  const overviewLabels: Record<string, string> = { facilities: "Facilities", suppliers: "Suppliers", products: "Products", "inspection-plans": "Inspection plans", inspections: "Inspections", "non-conformances": "Non-conformances", capas: "CAPA records", "supplier-scorecards": "Supplier scorecards", "supplier-corrective-actions": "Supplier corrective actions" };
   const columns = tab === "facilities" ? ["code", "name", "status"] : tab === "suppliers" ? ["code", "name", "status"] : tab === "products" ? ["sku", "name", "category", "status"] : tab === "plans" ? ["code", "title", "version", "inspectionType", "status"] : tab === "inspections" ? ["inspectionNumber", "lotNumber", "outcome", "status"] : tab === "nonconformances" ? ["code", "title", "severity", "status"] : ["code", "status", "dueDate"];
   return <main className="app-shell">
     <aside className="sidebar"><a className="brand" href="/"><span className="brand-mark">Q</span><span>QualityLoop</span></a><div className="side-label">WORKSPACE</div><nav>{tabs.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><Icon size={17} />{item.label}</button>; })}</nav><div className="sidebar-bottom"><span className="status-dot" /> Secure tenant session</div></aside>
@@ -131,6 +132,7 @@ export default function App() {
         {error && <p className="feedback error">{error}</p>}{success && <p className="feedback success">{success}</p>}
         {tab === "overview" && <><div className="metric-grid">{countKeys.map(key => <article className="metric-card" key={key}><span>{overviewLabels[key]}</span><strong>{overview[key] ?? "—"}</strong><small>Organization records</small></article>)}</div><div className="overview-note"><div className="note-icon"><FileCheck2 size={20} /></div><div><strong>Traceability is built into the workflow</strong><p>Inspection plans define acceptance criteria. Submitted inspections are evaluated consistently, and failed checks can create non-conformance records for structured follow-up.</p></div></div><div className="module-grid"><article className="module-card"><div className="module-icon"><ClipboardCheck size={20} /></div><h2>Inspection control</h2><p>Versioned plans and recorded checkpoint results.</p></article><article className="module-card"><div className="module-icon"><SearchCheck size={20} /></div><h2>Non-conformance</h2><p>Containment, investigation, and controlled status transitions.</p></article><article className="module-card"><div className="module-icon"><ShieldCheck size={20} /></div><h2>Corrective action</h2><p>CAPA ownership, due dates, and effectiveness review.</p></article></div></>}
         {tab === "supplierScorecards" && activeOrg && token && <SupplierScorecardsPanel organizationId={activeOrg.id} token={token} role={activeOrg.role} />}
+        {tab === "supplierCorrectiveActions" && activeOrg && token && <SupplierCorrectiveActionsPanel organizationId={activeOrg.id} token={token} role={activeOrg.role} />}
         {tab !== "overview" && tab !== "supplierScorecards" && <div className="content-grid"><article className="data-card"><div className="card-heading"><span>{active.label}</span><span className="count-pill">{rows.length} shown</span></div><div className="table-wrap"><table><thead><tr>{columns.map(column => <th key={column}>{labels[column] ?? column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={String(row._id ?? index)}>{columns.map(column => <td key={column}>{String(row[column] ?? "—")}</td>)}</tr>)}{rows.length === 0 && <tr><td colSpan={columns.length} className="empty-state">No records yet. Create the first record using the form.</td></tr>}</tbody></table></div></article>
           {canCreate && ["facilities", "suppliers", "products", "plans"].includes(tab) && <article className="form-card"><div className="card-heading"><Plus size={17} /> Create {active.label.slice(0, -1).toLowerCase()}</div><form className="record-form" onSubmit={createRecord}>
             {tab === "facilities" && <><label>Facility code<input name="code" required placeholder="PLANT-01" /></label><label>Facility name<input name="name" required placeholder="North production site" /></label><label>Timezone<input name="timezone" placeholder="Asia/Kolkata" /></label></>}

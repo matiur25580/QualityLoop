@@ -65,3 +65,12 @@ See [API documentation](docs/API.md) for routes and request examples.
 
 ### Supplier scorecard methodology
 Scorecard version `supplier-quality-v1` combines first-pass inspection rate (70%) and normalized non-conformance burden (30%). Critical findings carry weight 5, major 3 and minor 1. A period with no submitted supplier inspections is not scored. Delivery, cost and external certification data are excluded because no connected source currently provides them. Scorecards are immutable period snapshots with audit events.
+
+
+## Supplier corrective action requests — Milestone 4
+
+- Track tenant-scoped supplier corrective action requests (SCARs) with supplier and optional supplier non-conformance links, priority, due date and unique organization reference.
+- Capture supplier root cause, containment, corrective action and preventive action responses; record quality-team review decisions and effectiveness verification.
+- Enforce draft → issued → response received → review → accepted → verified → closed transitions, with controlled revision requests and mandatory effective verification before closure.
+- Evidence is represented by safe metadata references only; this milestone does not implement file uploads, external supplier portals, email delivery or electronic signatures.
+- All actions are organization-scoped, permission-checked and audit logged. Reads require `suppliers:read`; management requires `suppliers:manage`.

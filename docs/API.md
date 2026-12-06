@@ -85,3 +85,12 @@ Errors use a stable shape: { error: { code, message, issues? } }. Duplicate orga
 Scorecard generation is restricted to members with `suppliers:manage`; reads require `suppliers:read`. The supplier and all source quality records are organization-scoped. One immutable snapshot is allowed for each supplier and exact reporting period. Periods may not exceed 366 days and require at least one submitted inspection.
 
 Methodology `supplier-quality-v1`: 70% weighted first-pass inspection rate + 30% normalized non-conformance burden. Non-conformance weights are critical=5, major=3, minor=1; burden is normalized against three weighted points per submitted inspection. Ratings: excellent ≥90, good ≥75, watch ≥55, critical <55. Scorecard snapshots store the inputs, score, rating and methodology version and emit an audit event. Delivery, cost and external certification performance are not scored because those data are not integrated.
+
+
+## Supplier corrective actions — Milestone 4
+
+- GET/POST `/organizations/:organizationId/supplier-corrective-actions` — list or create a supplier corrective action request.
+- GET `/organizations/:organizationId/supplier-corrective-actions/:actionId` — retrieve a tenant-scoped request and its response/review/verification history.
+- PATCH `/organizations/:organizationId/supplier-corrective-actions/:actionId/status` — perform a validated lifecycle transition. A response requires root cause, containment, corrective action and preventive action. Review decisions and verification notes are recorded; closure requires effective verification.
+- Creation accepts `supplierId`, optional `nonConformanceId`, `reference`, `title`, `problemStatement`, `requestedResponse`, `priority`, `dueDate` and up to 20 evidence metadata references (`label`, `reference`, optional `mediaType`). The linked supplier non-conformance must belong to the same supplier and organization.
+- Reads require `suppliers:read`; create and lifecycle management require `suppliers:manage`. Evidence references are metadata only; no file storage or external supplier portal is provided.
