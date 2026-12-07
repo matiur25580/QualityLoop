@@ -6,12 +6,11 @@ import { AuditEvent } from "../audit/audit-event.model.js";
 import { Supplier } from "../quality/quality.models.js";
 import { SupplierAudit } from "./supplier-audit.model.js";
 import { SupplierCorrectiveAction } from "./supplier-corrective-action.model.js";
-import { canTransitionSupplierAudit, validateAuditResults, type SupplierAuditStatus } from "./supplier-audit.logic.js";
+import { canTransitionSupplierAudit, validateAuditResults, unresolvedMajorFindingKeys, type SupplierAuditStatus } from "./supplier-audit.logic.js";
 
 export const supplierAuditRouter = Router();
 supplierAuditRouter.use(authenticate);
 supplierAuditRouter.use("/:organizationId", requireOrganization);
-const objectId = z.string().refine(mongoose.isValidObjectId);
 const createSchema = z.object({
   supplierId: objectId, reference: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_-]+$/),
   title: z.string().trim().min(3).max(180), scope: z.string().trim().min(10).max(3000),
@@ -57,6 +56,7 @@ supplierAuditRouter.post("/:organizationId/supplier-audits/:auditId/findings/:fi
   try {
     const parsed=scarSchema.safeParse(req.body); if(!parsed.success){res.status(400).json({error:{code:"VALIDATION_ERROR",issues:parsed.error.issues}});return;}
     const organizationId=req.organizationMembership!.organizationId;
+    if(new Date(parsed.data.dueDate)<=new Date()){res.status(400).json({error:{code:"INVALID_DUE_DATE",message:"Corrective action due date must be in the future."}});return;}
     const audit=await SupplierAudit.findOne({_id:req.params.auditId,organizationId});
     if(!audit){res.status(404).json({error:{code:"SUPPLIER_AUDIT_NOT_FOUND",message:"Supplier audit was not found."}});return;}
     if(!["submitted","accepted"].includes(audit.status)){res.status(409).json({error:{code:"AUDIT_NOT_REVIEWABLE",message:"Only submitted or accepted audits can raise a finding action."}});return;}
@@ -91,9 +91,10 @@ supplierAuditRouter.patch("/:organizationId/supplier-audits/:auditId/status", re
     if(nextStatus==="closed"){
       const required=item.findings.filter(f=>f.severity==="critical" || f.severity==="major");
       const ids=required.map(f=>f.correctiveActionId).filter(Boolean);
-      const closed=ids.length ? await SupplierCorrectiveAction.countDocuments({organizationId,_id:{$in:ids},sourceAuditId:item._id,status:"closed", "verification.result":"effective"}) : 0;
-      const missing=required.filter(f=>!f.correctiveActionId).length;
-      if(missing || closed!==required.length){res.status(409).json({error:{code:"AUDIT_FINDINGS_NOT_REMEDIATED",message:"Every critical or major finding must have a linked supplier corrective action effectively verified and closed.",details:{required:required.length,linked:ids.length,closed}}});return;}
+      const closedActions=ids.length ? await SupplierCorrectiveAction.find({organizationId,_id:{$in:ids},sourceAuditId:item._id,status:"closed","verification.result":"effective"}).select("_id").lean() : [];
+      const closedIds=new Set(closedActions.map(action=>String(action._id)));
+      const unresolved=unresolvedMajorFindingKeys(item.findings.map(f=>({key:f.key,severity:f.severity as "critical"|"major"|"minor"|undefined,correctiveActionId:f.correctiveActionId ? String(f.correctiveActionId) : undefined})),closedIds);
+      if(unresolved.length){res.status(409).json({error:{code:"AUDIT_FINDINGS_NOT_REMEDIATED",message:"Every critical or major finding must have a linked supplier corrective action effectively verified and closed.",details:{unresolvedFindingKeys:unresolved}}});return;}
     }
     item.status=nextStatus; if(nextStatus==="closed")item.closedAt=new Date(); await item.save();
     await AuditEvent.create({organizationId,actorUserId:req.auth!.userId,action:"quality.supplier_audit.status_changed",targetType:"supplier_audit",targetId:item.id,metadata:{status:item.status,findings:item.findings.length,decision:item.review?.decision},ipAddress:req.ip});
