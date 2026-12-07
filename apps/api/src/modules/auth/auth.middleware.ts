@@ -7,14 +7,19 @@ import { Membership } from "../organizations/membership.model.js";
 import { Organization } from "../organizations/organization.model.js";
 import { hasPermission, type Permission } from "../organizations/permissions.js";
 
+export function extractBearerToken(header?: string): string | null {
+  const match = /^Bearer\s+(\S+)$/i.exec(header?.trim() ?? "");
+  return match?.[1] ?? null;
+}
+
 export const authenticate: RequestHandler = async (req, res, next) => {
   try {
-    const header = req.headers.authorization;
-    if (!header?.startsWith("Bearer ")) {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
       res.status(401).json({ error: { code: "AUTHENTICATION_REQUIRED", message: "A valid access token is required." } });
       return;
     }
-    const claims = verifyAccessToken(header.slice(7));
+    const claims = verifyAccessToken(token);
     if (!mongoose.isValidObjectId(claims.sub) || !mongoose.isValidObjectId(claims.sid)) throw new Error("Invalid token subject");
     const [session, user] = await Promise.all([
       Session.findOne({ _id: claims.sid, userId: claims.sub, revokedAt: null, expiresAt: { $gt: new Date() } }),
