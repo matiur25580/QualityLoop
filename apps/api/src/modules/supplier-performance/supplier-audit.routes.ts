@@ -83,7 +83,7 @@ supplierAuditRouter.patch("/:organizationId/supplier-audits/:auditId/status", re
     if(!canTransitionSupplierAudit(item.status as SupplierAuditStatus,nextStatus)){res.status(409).json({error:{code:"INVALID_STATUS_TRANSITION",message:"This supplier audit transition is not allowed."}});return;}
     if(nextStatus==="submitted"){
       if(!parsed.data.results || !validateAuditResults(item.criteria,parsed.data.results)){res.status(400).json({error:{code:"AUDIT_RESULTS_INCOMPLETE",message:"Provide exactly one result per criterion; every failed criterion needs notes and severity."}});return;}
-      item.results=parsed.data.results; item.findings=parsed.data.results.filter(result=>result.outcome==="fail"); item.submittedAt=new Date();
+      item.set("results", parsed.data.results); item.set("findings", parsed.data.results.filter(result=>result.outcome==="fail")); item.submittedAt=new Date();
     }
     if(nextStatus==="accepted" || (item.status==="submitted" && nextStatus==="in_progress")){
       if(nextStatus==="accepted" && (!parsed.data.notes?.trim() || parsed.data.decision!=="accepted")){res.status(400).json({error:{code:"AUDIT_REVIEW_REQUIRED",message:"Acceptance requires a decision and rationale."}});return;}
