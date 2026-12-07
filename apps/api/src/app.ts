@@ -11,6 +11,7 @@ import { organizationRouter } from "./modules/organizations/organization.routes.
 import { qualityRouter } from "./modules/quality/quality.routes.js";
 import { supplierPerformanceRouter } from "./modules/supplier-performance/supplier-performance.routes.js";
 import { supplierCorrectiveActionRouter } from "./modules/supplier-performance/supplier-corrective-action.routes.js";
+import { supplierAuditRouter } from "./modules/supplier-performance/supplier-audit.routes.js";
 import { notFoundHandler } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 export const app = express();
@@ -29,5 +30,6 @@ app.use("/api/organizations", organizationRouter);
 app.use("/api/organizations", qualityRouter);
 app.use("/api/organizations", supplierPerformanceRouter);
 app.use("/api/organizations", supplierCorrectiveActionRouter);
+app.use("/api/organizations", supplierAuditRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

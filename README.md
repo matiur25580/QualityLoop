@@ -74,3 +74,13 @@ Scorecard version `supplier-quality-v1` combines first-pass inspection rate (70%
 - Enforce draft → issued → response received → review → accepted → verified → closed transitions, with controlled revision requests and mandatory effective verification before closure.
 - Evidence is represented by safe metadata references only; this milestone does not implement file uploads, external supplier portals, email delivery or electronic signatures.
 - All actions are organization-scoped, permission-checked and audit logged. Reads require `suppliers:read`; management requires `suppliers:manage`.
+
+
+## Supplier audit and qualification — Milestone 5
+
+- Plan initial qualification, periodic, process and remote-documentary audits against suppliers using a versioned-at-creation checklist snapshot.
+- Record pass/fail/not-applicable outcomes, evidence references and severity-rated findings; every failure requires notes and severity.
+- Require documented quality review and rationale; rework returns an audit to execution.
+- Prevent closure while critical or major findings remain; link remediation to the existing supplier corrective-action workflow.
+- Tenant-scoped permissions, pagination, indexed records, append-only audit events and lifecycle tests.
+- Audit evidence references are metadata only. This workflow does not perform remote audits, grant external certification or implement file storage.
