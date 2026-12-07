@@ -14,3 +14,8 @@ export function validateAuditResults(criteria: { key: string }[], results: Audit
   if ([...actual].some(key => !expected.has(key))) return false;
   return results.every(item => item.outcome !== "fail" || (!!item.notes?.trim() && !!item.severity));
 }
+
+export type FindingRemediation = { key: string; severity?: "critical" | "major" | "minor"; correctiveActionId?: string | null };
+export function unresolvedMajorFindingKeys(findings: FindingRemediation[], closedActionIds: Set<string>): string[] {
+  return findings.filter(f => (f.severity === "critical" || f.severity === "major") && (!f.correctiveActionId || !closedActionIds.has(f.correctiveActionId))).map(f => f.key);
+}
