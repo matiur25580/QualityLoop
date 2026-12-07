@@ -11,6 +11,7 @@ import { canTransitionSupplierAudit, validateAuditResults, unresolvedMajorFindin
 export const supplierAuditRouter = Router();
 supplierAuditRouter.use(authenticate);
 supplierAuditRouter.use("/:organizationId", requireOrganization);
+const objectId = z.string().refine(mongoose.isValidObjectId);
 const createSchema = z.object({
   supplierId: objectId, reference: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_-]+$/),
   title: z.string().trim().min(3).max(180), scope: z.string().trim().min(10).max(3000),
