@@ -94,3 +94,14 @@ Methodology `supplier-quality-v1`: 70% weighted first-pass inspection rate + 30%
 - PATCH `/organizations/:organizationId/supplier-corrective-actions/:actionId/status` — perform a validated lifecycle transition. A response requires root cause, containment, corrective action and preventive action. Review decisions and verification notes are recorded; closure requires effective verification.
 - Creation accepts `supplierId`, optional `nonConformanceId`, `reference`, `title`, `problemStatement`, `requestedResponse`, `priority`, `dueDate` and up to 20 evidence metadata references (`label`, `reference`, optional `mediaType`). The linked supplier non-conformance must belong to the same supplier and organization.
 - Reads require `suppliers:read`; create and lifecycle management require `suppliers:manage`. Evidence references are metadata only; no file storage or external supplier portal is provided.
+
+
+## Supplier audits and qualification — Milestone 5
+
+- GET/POST `/organizations/:organizationId/supplier-audits` — list or create an organization-scoped supplier audit.
+- GET `/organizations/:organizationId/supplier-audits/:auditId` — retrieve the audit, checklist results, findings and review.
+- PATCH `/organizations/:organizationId/supplier-audits/:auditId/status` — schedule, start, submit, review or close an audit.
+
+Creation requires a same-organization non-suspended supplier, unique reference, audit type, scheduled date, scope and 1–40 unique checklist criteria. Submission requires exactly one result per criterion; every failed criterion requires explanatory notes and a severity. Failed criteria become findings. A quality reviewer must record an acceptance decision and rationale; a rework decision returns the audit to in-progress. Critical and major findings block closure and must be addressed through the supplier corrective-action workflow. Minor findings remain visible in the immutable submitted snapshot.
+
+Reads require `supplier-audits:read`; creation and lifecycle management require `supplier-audits:manage`. Owner/admin/quality manager and quality engineer can manage audits; inspectors and production supervisors may read them. Every action is tenant-scoped and audit logged. Evidence is stored as references only; no file upload, remote audit execution, certification decision or supplier portal is implemented.
