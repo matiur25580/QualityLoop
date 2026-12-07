@@ -50,7 +50,7 @@ The web application is available at http://localhost:5174; the API is available 
 6. Move non-conformances through open, containment, investigation, CAPA, verification, and closed states.
 7. Create a CAPA from a non-conformance in investigation. Complete corrective/preventive actions, enter effectiveness review, and close only with an effective result.
 
-See [API documentation](docs/API.md) for routes and request examples.
+See [API documentation](docs/API.md) for the milestone overview and examples. For the current route-by-route inventory, permissions and lifecycle details, see [API reference](docs/api-reference.md). Security test evidence and remaining gaps are tracked in the [security and test coverage matrix](docs/security-test-matrix.md).
 
 ## Milestone delivery
 - Milestone 1: TypeScript monorepo, React shell, Express API, MongoDB connection, security baseline, tests, Docker, and CI.
