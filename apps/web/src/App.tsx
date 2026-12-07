@@ -123,7 +123,7 @@ export default function App() {
   const active = tabs.find(item => item.id === tab)!;
   const canManage = ["owner", "admin", "quality_manager"].includes(activeOrg?.role ?? "");
   const canCreate = canManage || (tab === "inspections" && ["quality_engineer", "inspector"].includes(activeOrg?.role ?? "")) || (tab === "nonconformances" && ["quality_engineer", "inspector", "production_supervisor"].includes(activeOrg?.role ?? ""));
-  const countKeys = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards", "supplier-corrective-actions"];
+  const countKeys = ["facilities", "suppliers", "products", "inspection-plans", "inspections", "non-conformances", "capas", "supplier-scorecards", "supplier-corrective-actions", "supplier-audits"];
   const overviewLabels: Record<string, string> = { facilities: "Facilities", suppliers: "Suppliers", products: "Products", "inspection-plans": "Inspection plans", inspections: "Inspections", "non-conformances": "Non-conformances", capas: "CAPA records", "supplier-scorecards": "Supplier scorecards", "supplier-corrective-actions": "Supplier corrective actions", "supplier-audits": "Supplier audits" };
   const columns = tab === "facilities" ? ["code", "name", "status"] : tab === "suppliers" ? ["code", "name", "status"] : tab === "products" ? ["sku", "name", "category", "status"] : tab === "plans" ? ["code", "title", "version", "inspectionType", "status"] : tab === "inspections" ? ["inspectionNumber", "lotNumber", "outcome", "status"] : tab === "nonconformances" ? ["code", "title", "severity", "status"] : ["code", "status", "dueDate"];
   return <main className="app-shell">
