@@ -94,3 +94,58 @@ Scorecard version `supplier-quality-v1` combines first-pass inspection rate (70%
 - Require every critical or major finding to have a linked SCAR that has completed supplier response, quality review, effective verification and closure before the audit itself can close.
 - Minor findings remain recorded and visible but do not require a SCAR for audit closure.
 - All linking and lifecycle operations are permission checked and audit logged. The workflow remains an internal quality-control aid, not external certification.
+
+
+---
+
+## Enterprise project guide
+
+### Product positioning
+Manufacturing quality teams connect inspections, non-conformances, supplier assurance, audits and corrective and preventive actions.
+
+### Capability map
+- Quality operations command center
+- Facility and supplier catalog
+- Inspection plan library
+- Inspection execution workspace
+- Non-conformance register
+- CAPA lifecycle management
+- Supplier quality scorecards
+- Supplier corrective action requests
+- Supplier audit planning
+- Audit finding review
+- Remediation traceability
+- Quality performance analytics
+
+### Architecture and engineering approach
+The project builds on its existing React, TypeScript, Express and MongoDB/Mongoose foundation. Domain rules belong in the API; validate untrusted input at the boundary, keep authorization server-side, scope organization data from authenticated membership where multi-tenancy is implemented, and preserve auditable lifecycle decisions.
+
+### Security and operational guidance
+- Keep production secrets outside source control and inject them through a managed secret store.
+- Use HTTPS, least-privilege roles, bounded pagination, validated state transitions and tenant-scoped database queries.
+- Treat the frontend as a user-experience layer, never as the authorization boundary.
+- Review the scope limitations and security notes documented above before integrating external systems or using the platform operationally.
+
+### Quality gates
+Run the repository's documented install, typecheck, test, lint/format and build commands before proposing a release. CI status must be checked against the exact commit under review.
+
+### Industry-aligned roadmap candidates
+Potential next-stage investments include SSO/MFA and lifecycle-based provisioning, event-driven integrations with documented retry/idempotency contracts, richer observability and service-level objectives, accessibility verification, data-retention controls, backup/restore exercises and threat-model review. These are roadmap candidates only unless separately listed as delivered milestones above.
+
+## Illustrative dashboard gallery
+The following 12 dashboard concepts are presented in a **single-column vertical layout**. All names, counts, charts and records in the illustration are fictional sample data; these are design mockups, not captured product screenshots, live metrics or proof that every pictured workflow is implemented.
+
+![QualityLoop — 12 illustrative dashboard concepts](docs/assets/dashboard-gallery.svg)
+
+1. **Quality operations command center** — A concept view for quality operations command center, showing workflow context, operational signals and review priorities.
+2. **Facility and supplier catalog** — A concept view for facility and supplier catalog, showing workflow context, operational signals and review priorities.
+3. **Inspection plan library** — A concept view for inspection plan library, showing workflow context, operational signals and review priorities.
+4. **Inspection execution workspace** — A concept view for inspection execution workspace, showing workflow context, operational signals and review priorities.
+5. **Non-conformance register** — A concept view for non-conformance register, showing workflow context, operational signals and review priorities.
+6. **CAPA lifecycle management** — A concept view for capa lifecycle management, showing workflow context, operational signals and review priorities.
+7. **Supplier quality scorecards** — A concept view for supplier quality scorecards, showing workflow context, operational signals and review priorities.
+8. **Supplier corrective action requests** — A concept view for supplier corrective action requests, showing workflow context, operational signals and review priorities.
+9. **Supplier audit planning** — A concept view for supplier audit planning, showing workflow context, operational signals and review priorities.
+10. **Audit finding review** — A concept view for audit finding review, showing workflow context, operational signals and review priorities.
+11. **Remediation traceability** — A concept view for remediation traceability, showing workflow context, operational signals and review priorities.
+12. **Quality performance analytics** — A concept view for quality performance analytics, showing workflow context, operational signals and review priorities.
