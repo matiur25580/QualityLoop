@@ -84,3 +84,13 @@ Scorecard version `supplier-quality-v1` combines first-pass inspection rate (70%
 - Prevent closure while critical or major findings remain; link remediation to the existing supplier corrective-action workflow.
 - Tenant-scoped permissions, pagination, indexed records, append-only audit events and lifecycle tests.
 - Audit evidence references are metadata only. This workflow does not perform remote audits, grant external certification or implement file storage.
+
+
+## Audit finding remediation traceability — Milestone 6
+
+- Convert a failed audit finding into a supplier corrective action request (SCAR) directly from the audit register.
+- Store the source audit and finding key on the SCAR, and the linked SCAR reference on the audit finding. A unique organization-scoped index prevents duplicate SCARs for the same audit finding.
+- Preserve supplier and tenant boundaries when creating the link; only failed findings on submitted or accepted audits can generate a SCAR.
+- Require every critical or major finding to have a linked SCAR that has completed supplier response, quality review, effective verification and closure before the audit itself can close.
+- Minor findings remain recorded and visible but do not require a SCAR for audit closure.
+- All linking and lifecycle operations are permission checked and audit logged. The workflow remains an internal quality-control aid, not external certification.
