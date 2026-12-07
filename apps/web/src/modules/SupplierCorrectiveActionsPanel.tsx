@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ClipboardCheck, RefreshCw } from "lucide-react";
 
 type Supplier = { _id: string; code: string; name: string };
-type Action = {\n  sourceAuditId?: { reference: string; title: string; status: string } | string; sourceFindingKey?: string;
+type Action = {
+  sourceAuditId?: { reference: string; title: string; status: string } | string; sourceFindingKey?: string;
   _id: string; reference: string; title: string; problemStatement: string; priority: string; status: string; dueDate: string;
   supplierId: Supplier | string;
   supplierResponse?: { rootCause?: string; containment?: string; correctiveAction?: string; preventiveAction?: string };
