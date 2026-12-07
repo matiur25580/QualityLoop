@@ -12,6 +12,8 @@ const supplierCorrectiveActionSchema = new Schema({
   reference: { type: String, required: true, uppercase: true, trim: true, maxlength: 40 },
   supplierId: { type: Schema.Types.ObjectId, ref: "Supplier", required: true },
   nonConformanceId: { type: Schema.Types.ObjectId, ref: "NonConformance" },
+  sourceAuditId: { type: Schema.Types.ObjectId, ref: "SupplierAudit" },
+  sourceFindingKey: { type: String, trim: true, lowercase: true, maxlength: 48 },
   title: { type: String, required: true, trim: true, maxlength: 180 },
   problemStatement: { type: String, required: true, trim: true, maxlength: 3000 },
   requestedResponse: { type: String, required: true, trim: true, maxlength: 3000 },
@@ -36,4 +38,5 @@ const supplierCorrectiveActionSchema = new Schema({
 supplierCorrectiveActionSchema.index({ organizationId: 1, reference: 1 }, { unique: true });
 supplierCorrectiveActionSchema.index({ organizationId: 1, supplierId: 1, status: 1, dueDate: 1 });
 supplierCorrectiveActionSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
+supplierCorrectiveActionSchema.index({ organizationId: 1, sourceAuditId: 1, sourceFindingKey: 1 }, { unique: true, partialFilterExpression: { sourceAuditId: { $exists: true }, sourceFindingKey: { $exists: true } } });
 export const SupplierCorrectiveAction = model("SupplierCorrectiveAction", supplierCorrectiveActionSchema);
