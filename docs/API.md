@@ -105,3 +105,12 @@ Methodology `supplier-quality-v1`: 70% weighted first-pass inspection rate + 30%
 Creation requires a same-organization non-suspended supplier, unique reference, audit type, scheduled date, scope and 1–40 unique checklist criteria. Submission requires exactly one result per criterion; every failed criterion requires explanatory notes and a severity. Failed criteria become findings. A quality reviewer must record an acceptance decision and rationale; a rework decision returns the audit to in-progress. Critical and major findings block closure and must be addressed through the supplier corrective-action workflow. Minor findings remain visible in the immutable submitted snapshot.
 
 Reads require `supplier-audits:read`; creation and lifecycle management require `supplier-audits:manage`. Owner/admin/quality manager and quality engineer can manage audits; inspectors and production supervisors may read them. Every action is tenant-scoped and audit logged. Evidence is stored as references only; no file upload, remote audit execution, certification decision or supplier portal is implemented.
+
+
+## Audit finding remediation traceability — Milestone 6
+
+- POST `/organizations/:organizationId/supplier-audits/:auditId/findings/:findingKey/corrective-action` — create a linked SCAR from a failed finding. Body: `{ reference, dueDate, priority }`.
+- The source SCAR stores `sourceAuditId` and `sourceFindingKey`; the audit finding stores `correctiveActionId`. A unique partial index prevents a second linked SCAR for the same finding in an organization.
+- The source audit must belong to the current organization and the finding must be failed. The SCAR inherits the supplier from that audit; clients cannot choose a different supplier.
+- Audit closure now checks every critical/major finding and returns `409 AUDIT_FINDINGS_NOT_REMEDIATED` until each has a linked SCAR that is closed with `verification.result=effective`. Minor findings remain visible but do not block closure.
+- Continue the SCAR lifecycle through the existing supplier corrective-action endpoints. Reads and writes remain tenant-scoped and permission checked; evidence references remain metadata only.
