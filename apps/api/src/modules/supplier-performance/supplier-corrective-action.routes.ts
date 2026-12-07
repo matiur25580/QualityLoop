@@ -38,7 +38,7 @@ supplierCorrectiveActionRouter.get("/:organizationId/supplier-corrective-actions
     if (typeof req.query.status === "string" && ["draft","issued","response_received","under_review","accepted","verified","closed"].includes(req.query.status)) filter.status = req.query.status;
     if (typeof req.query.supplierId === "string" && mongoose.isValidObjectId(req.query.supplierId)) filter.supplierId = req.query.supplierId;
     const [items, total] = await Promise.all([
-      SupplierCorrectiveAction.find(filter).sort({ dueDate: 1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate("supplierId", "code name status").populate("nonConformanceId", "code title severity").populate("createdBy", "fullName email").lean(),
+      SupplierCorrectiveAction.find(filter).sort({ dueDate: 1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate("supplierId", "code name status").populate("nonConformanceId", "code title severity").populate("sourceAuditId", "reference title status").populate("createdBy", "fullName email").lean(),
       SupplierCorrectiveAction.countDocuments(filter),
     ]);
     res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });

@@ -3,6 +3,7 @@ import { ClipboardCheck, RefreshCw } from "lucide-react";
 
 type Supplier = { _id: string; code: string; name: string };
 type Action = {
+  sourceAuditId?: { reference: string; title: string; status: string } | string; sourceFindingKey?: string;
   _id: string; reference: string; title: string; problemStatement: string; priority: string; status: string; dueDate: string;
   supplierId: Supplier | string;
   supplierResponse?: { rootCause?: string; containment?: string; correctiveAction?: string; preventiveAction?: string };
@@ -75,7 +76,7 @@ export default function SupplierCorrectiveActionsPanel({ organizationId, token, 
       const set = (key:string,v:string) => setResponseValues(old=>({...old,[`${item._id}:${key}`]:v}));
       return <article className="scar-card" key={item._id}>
         <div className="scar-card-top"><div><span className="scorecard-supplier-code">{item.reference} · {supplier?.code ?? "SUPPLIER"}</span><h3>{item.title}</h3><p>{supplier?.name ?? "Supplier"} · Due {new Date(item.dueDate).toLocaleDateString()}</p></div><span className={`scar-status scar-${item.status}`}>{item.status.replaceAll("_"," ")}</span></div>
-        <p className="scar-problem">{item.problemStatement}</p>
+        <p className="scar-problem">{item.problemStatement}</p>\n        {item.sourceAuditId && <p className="scar-meta">Audit finding: {typeof item.sourceAuditId === "string" ? item.sourceAuditId : item.sourceAuditId.reference} · {item.sourceFindingKey}</p>}
         {item.supplierResponse && <div className="scar-response"><strong>Supplier response</strong><p>Root cause: {item.supplierResponse.rootCause}</p><p>Containment: {item.supplierResponse.containment}</p><p>Corrective: {item.supplierResponse.correctiveAction}</p><p>Preventive: {item.supplierResponse.preventiveAction}</p></div>}
         {item.status==="issued" && canManage && <div className="scar-response-form"><strong>Record supplier response</strong>{(["rootCause","containment","correctiveAction","preventiveAction"] as const).map(k=><label key={k}>{k.replace(/([A-Z])/g," $1")}<textarea value={value(k)} onChange={e=>set(k,e.target.value)}/></label>)}<button className="primary-button" disabled={busy} onClick={()=>transition(item,"response_received",{response:{rootCause:value("rootCause"),containment:value("containment"),correctiveAction:value("correctiveAction"),preventiveAction:value("preventiveAction")}})}>Save response</button></div>}
         {canManage && <div className="scar-actions">

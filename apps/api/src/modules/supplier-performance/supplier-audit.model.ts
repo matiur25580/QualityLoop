@@ -11,6 +11,7 @@ const resultSchema = new Schema({
   notes: { type: String, trim: true, maxlength: 2000 },
   severity: { type: String, enum: ["critical", "major", "minor"] },
   evidence: { type: String, trim: true, maxlength: 500 },
+  correctiveActionId: { type: Schema.Types.ObjectId, ref: "SupplierCorrectiveAction" },
 }, { _id: false });
 const supplierAuditSchema = new Schema({
   organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true, index: true },
@@ -32,4 +33,5 @@ const supplierAuditSchema = new Schema({
 supplierAuditSchema.index({ organizationId: 1, reference: 1 }, { unique: true });
 supplierAuditSchema.index({ organizationId: 1, supplierId: 1, status: 1, scheduledAt: 1 });
 supplierAuditSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
+supplierAuditSchema.index({ organizationId: 1, "findings.correctiveActionId": 1 });
 export const SupplierAudit = model("SupplierAudit", supplierAuditSchema);
