@@ -33,7 +33,7 @@ supplierPerformanceRouter.post("/:organizationId/supplier-scorecards", requirePe
     const parsed = periodSchema.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: { code: "VALIDATION_ERROR", issues: parsed.error.issues } }); return; }
     const organizationId = req.organizationMembership!.organizationId;
-    const supplier = await Supplier.findOne({ _id: parsed.data.supplierId, organizationId, status: { $ne: "inactive" } }).lean();
+    const supplier = await Supplier.findOne({ _id: parsed.data.supplierId, organizationId, status: "active" }).lean();
     if (!supplier) { res.status(404).json({ error: { code: "SUPPLIER_NOT_FOUND", message: "Supplier was not found in this organization." } }); return; }
     const periodStart = new Date(parsed.data.periodStart);
     const periodEnd = new Date(parsed.data.periodEnd);
